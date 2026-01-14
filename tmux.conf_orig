@@ -1,0 +1,116 @@
+# Enable Colours
+set -g default-terminal 'xterm-256color'
+set -as terminal-overrides ',xterm*:Tc:sitm=\E[3m'
+
+# Prefix Key
+set -g prefix C-Space
+unbind C-b
+bind-key C-Space send-prefix
+
+# Open new windows in current directory path
+bind c new-window -c "#{pane_current_path}"
+
+# Split Windows
+unbind %
+bind | split-window -h -c "#{pane_current_path}"
+unbind '"'
+bind - split-window -v -c "#{pane_current_path}"
+
+# Reload Config
+unbind r
+bind r source-file ~/.config/tmux/tmux.conf \; display-message "󰑓 Config reloaded"
+
+# Resize Panes
+bind -r j resize-pane -D 5
+bind -r k resize-pane -U 5
+bind -r l resize-pane -R 5
+bind -r h resize-pane -L 5
+bind -r m resize-pane -Z
+
+# Enable Mouse
+set -g mouse on
+
+# Scrollback
+set -g history-limit 50000
+
+# VIM motions
+set-window-option -g mode-keys vi
+bind-key -T copy-mode-vi 'v' send -X begin-selection
+# Copy on mouse select (X11; replace with "wl-copy" for Wayland)
+bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "xclip -in -selection clipboard"
+bind-key -T copy-mode-vi 'y' send -X copy-selection
+
+# Enable Mouse Dragging
+unbind -T copy-mode-vi MouseDragEnd1Pane
+
+# Status Line Position
+set-option -g status-position top
+# TPM Plugin Path (required for custom ~/.config/tmux/plugins/ location)
+set-environment -g TMUX_PLUGIN_MANAGER_PATH '~/.config/tmux/plugins'
+
+# List buffers interactively
+bind-key b choose-buffer -F "#{buffer_index}: #{buffer_size} bytes: #{buffer_sample}" "run-shell 'tmux show-buffer -b %1'"
+
+# Paste from specific buffer
+bind-key p choose-buffer "paste-buffer -b '%%'"
+
+##### Plugins #####
+set -g @plugin 'christoomey/vim-tmux-navigator'
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'tmux-plugins/tmux-resurrect'
+set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'tmux-plugins/tmux-yank'
+
+##### Theme: Tokyonight-inspired #####
+# Palette inspired by folke/tokyonight.nvim (storm variant)
+set -g status-style bg='#24283b',fg='#c0caf5'
+set -g message-style bg='#1f2335',fg='#c0caf5'
+set -g pane-border-style fg='#3b4261'
+set -g pane-active-border-style fg='#7aa2f7'
+set -g mode-style bg='#7aa2f7',fg='#24283b'
+
+# Status Left — Session with fixed tmux icon and semi-circles
+set -g status-left-length 50
+set -g status-left "#[fg=#3b4261,bg=#24283b]#[fg=#24283b,bg=#3b4261,bold] #S  #[fg=#3b4261,bg=#24283b]"
+
+set -g status-right-length 120
+set -g status-right "#[fg=#24283b]#[fg=#c0caf5,bg=#24283b] 󰥔 %H:%M #[fg=#c0caf5] #[fg=#a9b1d6]󰃭 %Y-%m-%d#[fg=#24283b]#[fg=#7aa2f7,bg=#24283b] 󰅒 #(whoami) "
+
+set -g window-status-format "#[fg=#565f89] 󰈚 #I:#W "
+set -g window-status-current-format "#[fg=#c0caf5,bg=#3b4261,bold] 󰈚 #I:#W #[default]"
+set -g window-status-separator ""
+
+##### Auto Save / Restore #####
+set -g @resurrect-capture-pane-contents 'on'
+set -g @continuum-restore 'on'
+set -g @continuum-save-interval '1'
+
+##### Neovim CheckHealth Recommendations #####
+set-option -sg escape-time 10
+set-option -g focus-events on
+
+
+##### prefix + b opens copied buffers viewer #####
+bind b display-popup -E -w 60% -h 40% ~/.config/tmux/scripts/tmux-buffer-viewer.sh
+
+##### Pop-Up: Session List #####
+# prefix + w opens a custom tmux menu
+bind w display-popup -E -w 30% -h 50% ~/.config/tmux/scripts/tmux-menu.sh
+
+##### Pop-Up: Scratch Pad #####
+unbind -T popup Tab # prefix + t opens the scratchpad
+bind -n C-t display-popup -E -w 80% -h 80% ~/.config/tmux/scripts/tmux-scratch.sh
+bind -T popup t send-keys t  # send 't' as a regular keystroke (prevent close)
+bind -T popup q send-keys q  # send 'q' as a regular keystroke (prevent close)
+bind -T popup C-t detach
+bind -T popup C-[ copy-mode
+
+##### Pop-Up: LazyGit
+bind g display-popup -d "#{pane_current_path}" -E -w 80% -h 80% -E lazygit
+
+##### TPM Init #####
+# Check if TPM directory exists; if not, create parent, git clone, and remove .git
+if-shell "test ! -d ~/.config/tmux/plugins/tpm" \
+  "run-shell 'mkdir -p ~/.config/tmux/plugins && git clone https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm && rm -rf ~/.config/tmux/plugins/tpm/.git'" \
+  ""
+run '~/.config/tmux/plugins/tpm/tpm'
